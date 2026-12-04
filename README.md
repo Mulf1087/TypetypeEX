@@ -1,3 +1,58 @@
+> [!NOTE]
+> **这是 [whynusn/typetype](https://github.com/whynusn/typetype) 的个人改版仓库（TypeTypeEX）**，在上游基础上做了跟打界面显示调整并补充了 macOS 打包产物。
+> 上游文档保留在下方，改动明细见 [本仓库改动](#-本仓库改动)。
+
+## 📦 下载
+
+| 平台 | 架构 | 下载 |
+| :--- | :--- | :--- |
+| **macOS** | Apple Silicon (arm64) | [typetype-macos-arm64.dmg](https://github.com/Mulf1087/TypetypeEX/releases/latest) |
+| Windows | — | 稍后提供 |
+
+**macOS 安装：** 双击 `.dmg` 打开，把 `typetype.app` 拖进 `Applications` 即可。
+
+> ⚠️ **首次打开提示"无法验证开发者"**：本包为 ad-hoc 签名（未做 Apple 公证）。在 `应用程序` 中**右键 → 打开**，或执行 `xattr -dr com.apple.quarantine /Applications/typetype.app` 后再启动。
+>
+> ⚠️ **需要授予输入监控权限**：首次使用全局键盘监听时，到 `系统设置 → 隐私与安全性 → 输入监控` 中勾选 TypeType。
+
+---
+
+## 🔧 本仓库改动
+
+基于上游 `main` 分支（`5d101c5`，v0.4.5 之后约 89 个提交），改动集中在跟打界面显示与 macOS 打包：
+
+### 跟打区着色
+
+| 状态 | 上游 | 本仓库 |
+| :--- | :--- | :--- |
+| 打对 | 灰色底 | **绿色字** `#1E9E4A`，无底色 |
+| 打错 | 纯红底 | **红底红字**：深红字 `#C62828` + 浅粉底 `#FFCDD2` |
+| 未打 / 已撤销 | 透明底 | 不设前景背景，继承主题文字色 |
+
+改动位置：`src/backend/presentation/adapters/typing_adapter.py` 的 `_match_color_format()`
+
+### 跟打区排版
+
+| 项 | 上游 | 本仓库 |
+| :--- | :--- | :--- |
+| 字号 `sharedFontSize` | 40 | **28**（缩小 30%） |
+| 上方原文区高度 | 4 行 | **8 行** |
+| 下方输入区高度 | 3 行 | **8 行** |
+
+同样宽度下每行字数增加约 40%，配合行数翻倍，单屏可见文字约为原来的 3.5 倍。字号仍可用 `+` / `-` 键在 8–72 之间临时微调。
+
+改动位置：`src/qml/pages/TypingPage.qml`
+
+### macOS 应用图标
+
+上游构建产物无图标，本仓库新增 `resources/images/AppIcon.icns`（含 16–1024 全尺寸）与 `AppIcon.png`（1024 原图），打包时通过 `--macos-app-icon` 注入。
+
+### 构建
+
+macOS 打包沿用上游 `.github/workflows/build-release.yml` 的 `build-macos` 流程（PySide6 + Nuitka `--mode=app`），额外附加 `--macos-app-icon=resources/images/AppIcon.icns`。本地产物在 `build-src/deployment/main.app`（已 gitignore）。
+
+---
+
 <div align="center">
   <img src="resources/images/TypeTypeLogo.png" alt="TypeType Logo" width="200" />
   <h1>TypeType</h1>
