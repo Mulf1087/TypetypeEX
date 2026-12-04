@@ -80,9 +80,17 @@ class TypingAdapter(QObject):
         self._last_correction_count = 0
 
     def _match_color_format(self) -> None:
-        self._no_fmt.setBackground(QColor("transparent"))
-        self._correct_fmt.setBackground(QColor("gray"))
-        self._error_fmt.setBackground(QColor("red"))
+        # 未打/已撤销（_no_fmt）：不设任何前景/背景，保持 QTextCharFormat 默认的
+        # NoBrush —— 字符回到 TextArea 自身的主题文字色与透明底。
+        # 注意：不能写 setForeground(QBrush())，默认构造的 QBrush 是黑色实心，
+        # 会把未打字符染成黑字黑底。
+
+        # 打对：绿色字、无底色
+        self._correct_fmt.setForeground(QColor("#1E9E4A"))
+
+        # 打错：红底红字（浅粉底 + 深红字）
+        self._error_fmt.setForeground(QColor("#C62828"))
+        self._error_fmt.setBackground(QColor("#FFCDD2"))
 
     def _color_text(self, begin_pos: int, n: int, fmt: QTextCharFormat) -> None:
         if not self._cursor or not self._rich_doc:

@@ -297,7 +297,7 @@ Item {
     // 阅读区字体配置
     FontMetrics {
         id: fontMetricsText
-        property int sharedFontSize: 40
+        property int sharedFontSize: 28
         font.family: {
             if (userFontLoader.status === FontLoader.Ready)
                 return userFontLoader.name;
@@ -673,7 +673,7 @@ Item {
                         fontSize: fontMetricsText.sharedFontSize  // 绑定到共享属性
                         fontFamily: fontMetricsText.font.family
                         Layout.fillWidth: true
-                        Layout.preferredHeight: fontMetricsText.height * 4
+                        Layout.preferredHeight: fontMetricsText.height * 8
                         Layout.minimumHeight: fontMetricsText.height > 0 ? fontMetricsText.height * 2 : 80
                     }
 
@@ -735,8 +735,8 @@ Item {
                         fontFamily: fontMetricsText.font.family
                         Layout.fillWidth: true
                         enabled: !(appBridge && appBridge.aiTextLoading)
-                        // 固定高度：2倍字体高
-                        Layout.preferredHeight: fontMetricsText.height > 0 ? fontMetricsText.height * 3 : 80
+                        // 固定高度：8倍字体高
+                        Layout.preferredHeight: fontMetricsText.height > 0 ? fontMetricsText.height * 8 : 280
                         Layout.minimumHeight: fontMetricsText.height > 0 ? fontMetricsText.height * 2 : 80 // 保证最少能显示2行
                     }
 
