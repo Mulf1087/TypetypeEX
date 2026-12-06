@@ -19,7 +19,8 @@ Item {
         }
         return false;
     }
-    property bool collapsed: true  // 是否折叠
+    // itemData.expanded 为 true 时默认展开二级菜单（载文中心默认露出六个来源）
+    property bool collapsed: !(itemData && itemData.expanded === true)
 
     // 子菜单重置
     Connections {
@@ -182,7 +183,18 @@ Item {
                 text: modelData.title
                 onClicked: {
                     if (modelData.page && navigationItems.currentPage) {
-                        navigationView.safePush(modelData.page)
+                        /* 带 sourceKey 的子项与父项共用页面实例，push 前先切好来源 */
+                        if (modelData.sourceKey !== undefined) {
+                            var instance = navigationView.pageInstances[navigationView.normalizeKeyFromPage(modelData.page)]
+                            if (instance) {
+                                if (instance.active && instance.currentSource !== undefined)
+                                    instance.currentSource = modelData.sourceKey
+                                else
+                                    instance.initialSource = modelData.sourceKey
+                            }
+                        }
+                        navigationView.safePush(modelData.page, false, false,
+                            modelData.sourceKey !== undefined ? { initialSource: modelData.sourceKey } : {})
                     }
                 }
             }

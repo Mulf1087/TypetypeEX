@@ -25,13 +25,13 @@ steps:
 
   - name: 载文页：出现来源 tab
     action: assert
-    find: {text_equals: "本地文库"}
+    find: {text_equals: "  本地文库"}
     expect:
       visible: true
 
   - name: 载文页：开源文库 tab 在位
     action: assert
-    find: {text_equals: "开源文库"}
+    find: {text_equals: "  开源文库"}
     expect:
       visible: true
 

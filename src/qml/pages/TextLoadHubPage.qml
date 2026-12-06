@@ -23,7 +23,9 @@ FluentPage {
 
     property bool active: false
     property string initialSource: ""
-    property string currentSource: initialSource || "local"
+    /* 注意：不能用 `initialSource || "local"` 声明式绑定——onActiveChanged 里
+       `initialSource = ""` 会让绑定重新求值，把已选来源弹回 local。 */
+    property string currentSource: "local"
 
     // ---- 来源定义 ----
     readonly property var sourceKeys: ["local", "repos", "trainer", "wenlai", "ai", "custom"]
@@ -72,6 +74,10 @@ FluentPage {
     property bool repoManifestPreviewLoading: false
 
     // ---- 初始化 / 激活 ----
+    Component.onCompleted: {
+        if (initialSource) currentSource = initialSource
+    }
+
     onActiveChanged: {
         if (active) {
             var sourceChanged = false
@@ -519,23 +525,7 @@ FluentPage {
         width: parent.width
         spacing: 16
 
-        // ---- 顶部来源切换（RinUI Segmented）----
-        Segmented {
-            id: sourceSegmented
-            currentIndex: root.currentSourceIndex
-
-            SegmentedItem { text: qsTr("本地文库"); icon.name: "ic_fluent_library_20_regular" }
-            SegmentedItem { text: qsTr("开源文库"); icon.name: "ic_fluent_cloud_arrow_down_20_regular" }
-            SegmentedItem { text: qsTr("练单器"); icon.name: "ic_fluent_apps_list_detail_20_regular" }
-            SegmentedItem { text: qsTr("晴发文"); icon.name: "ic_fluent_book_20_regular" }
-            SegmentedItem { text: qsTr("AI 推荐"); icon.name: "ic_fluent_sparkle_20_regular" }
-            SegmentedItem { text: qsTr("自定义"); icon.name: "ic_fluent_edit_20_regular" }
-
-            onCurrentIndexChanged: {
-                if (currentIndex >= 0 && currentIndex < root.sourceKeys.length)
-                    root.currentSource = root.sourceKeys[currentIndex]
-            }
-        }
+        // ---- 来源切换已移至侧栏「载文」二级菜单（Main.qml subItems + sourceKey）----
 
         // ---- 主体 ----
         GridLayout {

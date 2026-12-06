@@ -9,7 +9,17 @@ ItemDelegate {
     property var itemData
     property int parentIndex: -1
     property var currentPage
-    highlighted: String(navigationBar.currentPage) === String(itemData.page)
+
+    /* 带 sourceKey 的子项与父项共用同一页面 URL（载文中心的六个来源），
+       仅靠 currentPage 判定会让所有子项同时高亮，因此再比对页面实例的 currentSource。 */
+    readonly property bool sourceMatched: {
+        if (itemData.sourceKey === undefined) return true
+        var instance = navigationView.currentPageInstance
+        if (!instance || instance.currentSource === undefined) return false
+        return String(instance.currentSource) === String(itemData.sourceKey)
+    }
+
+    highlighted: String(navigationBar.currentPage) === String(itemData.page) && sourceMatched
 
     height: 40
 
@@ -99,9 +109,25 @@ ItemDelegate {
     }
 
     onClicked: {
-        if (itemData.page && currentPage && !root.highlighted && !collapsed) {
+        if (!itemData.page || !currentPage) return
+
+        var nav = navigationView
+        /* 六个来源共用同一页面实例：若该页已是当前页，safePush 会因 currentPage 相同而早退，
+           所以要先在缓存实例上切好来源，再 push 保证页面被激活。 */
+        if (itemData.sourceKey !== undefined) {
+            var instance = nav.pageInstances[nav.normalizeKeyFromPage(itemData.page)]
+            if (instance) {
+                if (instance.active && instance.currentSource !== undefined)
+                    instance.currentSource = itemData.sourceKey
+                else
+                    instance.initialSource = itemData.sourceKey
+            }
+        }
+
+        if (!root.highlighted || itemData.sourceKey !== undefined) {
             // 记录上一次的索引
-            navigationView.safePush(itemData.page, false, false)
+            nav.safePush(itemData.page, false, false,
+                itemData.sourceKey !== undefined ? { initialSource: itemData.sourceKey } : {})
         }
     }
 }

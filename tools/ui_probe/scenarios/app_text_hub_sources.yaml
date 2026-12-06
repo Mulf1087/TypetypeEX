@@ -19,13 +19,13 @@ steps:
 
   - name: 本地文库：面板在位
     action: assert
-    find: {text_equals: "本地文库"}
+    find: {text_equals: "  本地文库"}
     expect:
       visible: true
 
   - name: 切到「开源文库」
     action: click
-    find: {text_equals: "开源文库"}
+    find: {text_equals: "  开源文库"}
 
   - name: 开源文库面板无噪声
     action: assert
@@ -35,7 +35,7 @@ steps:
 
   - name: 切到「练单器」
     action: click
-    find: {text_equals: "练单器"}
+    find: {text_equals: "  练单器"}
 
   - name: 练单器：词库列表有条目（不再是空态）
     action: assert
@@ -62,15 +62,15 @@ steps:
 
   - name: 切到「晴发文」
     action: click
-    find: {text_equals: "晴发文"}
+    find: {text_equals: "  晴发文"}
 
   - name: 切到「AI 推荐」
     action: click
-    find: {text_equals: "AI 推荐"}
+    find: {text_equals: "  AI 推荐"}
 
   - name: 切到「自定义」
     action: click
-    find: {text_equals: "自定义"}
+    find: {text_equals: "  自定义"}
 
   - name: 自定义：文本输入区在位且可编辑
     action: assert
@@ -89,7 +89,7 @@ steps:
 
   - name: 回到「本地文库」
     action: click
-    find: {text_equals: "本地文库"}
+    find: {text_equals: "  本地文库"}
 
   - name: 全程无 QML 噪声
     action: assert

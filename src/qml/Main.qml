@@ -12,7 +12,7 @@ FluentWindow {
     height: 780
     minimumWidth: 800
     minimumHeight: 520
-    title: appBridge ? appBridge.windowTitle : "TypeType"
+    title: appBridge ? appBridge.windowTitle : "TypeType跟打器"
 
     // 全局通知管理器
     property alias appNotificationManager: appNotificationManager
@@ -61,7 +61,42 @@ FluentWindow {
             title: qsTr("载文"),
             page: Qt.resolvedUrl("pages/TextLoadHubPage.qml"),
             icon: "ic_fluent_document_text_20_regular",
-            position: Position.None
+            position: Position.None,
+            // 默认展开二级来源菜单
+            expanded: true,
+            // 六个来源共用同一个页面实例，靠 sourceKey 区分（见 NavigationSubItem）
+            subItems: [
+                {
+                    title: "  " + qsTr("本地文库"),
+                    page: Qt.resolvedUrl("pages/TextLoadHubPage.qml"),
+                    sourceKey: "local"
+                },
+                {
+                    title: "  " + qsTr("开源文库"),
+                    page: Qt.resolvedUrl("pages/TextLoadHubPage.qml"),
+                    sourceKey: "repos"
+                },
+                {
+                    title: "  " + qsTr("练单器"),
+                    page: Qt.resolvedUrl("pages/TextLoadHubPage.qml"),
+                    sourceKey: "trainer"
+                },
+                {
+                    title: "  " + qsTr("晴发文"),
+                    page: Qt.resolvedUrl("pages/TextLoadHubPage.qml"),
+                    sourceKey: "wenlai"
+                },
+                {
+                    title: "  " + qsTr("AI 推荐"),
+                    page: Qt.resolvedUrl("pages/TextLoadHubPage.qml"),
+                    sourceKey: "ai"
+                },
+                {
+                    title: "  " + qsTr("自定义"),
+                    page: Qt.resolvedUrl("pages/TextLoadHubPage.qml"),
+                    sourceKey: "custom"
+                }
+            ]
         },
         {
             title: qsTr("薄弱字"),

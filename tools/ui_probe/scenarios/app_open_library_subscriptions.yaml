@@ -20,7 +20,7 @@ steps:
 
   - name: 切到「开源文库」
     action: click
-    find: {text_equals: "开源文库"}
+    find: {text_equals: "  开源文库"}
 
   - name: 正常订阅的源分组出现
     action: wait
