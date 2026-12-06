@@ -194,6 +194,25 @@ class TextAdapter(QObject):
         finally:
             self._set_text_loading(False)
 
+    @Slot(str, str)
+    def loadTextFromContent(self, text: str, source_label: str = "") -> None:
+        """直接载入给定文本（用于错字/慢字重打等程序生成的文本）。
+
+        与剪贴板载文走同一条上屏链路，只是跳过剪贴板读取。
+        """
+        if not text:
+            self._on_text_load_failed("重打文本为空")
+            return
+
+        if self._text_loading:
+            self.clear_active()
+
+        self._set_text_loading(True)
+        try:
+            self.textLoaded.emit(text, -1, source_label)
+        finally:
+            self._set_text_loading(False)
+
     @property
     def text_loading(self) -> bool:
         return self._text_loading

@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from ..application.usecases.load_wenlai_text_usecase import LoadWenlaiTextUseCase
     from ..application.usecases.generate_ai_text_usecase import GenerateAiTextUseCase
     from ..domain.services.char_stats_service import CharStatsService
+    from ..domain.services.difficulty_service import DifficultyService
     from ..domain.services.typing_service import TypingService
     from ..infrastructure.api_client import ApiClient
     from ..integration.file_local_article_repository import FileLocalArticleRepository
@@ -61,6 +62,8 @@ if TYPE_CHECKING:
     from ..integration.llm_text_provider import LlmTextProvider
     from ..ports.key_listener import KeyListener
     from ..presentation.adapters.char_stats_adapter import CharStatsAdapter
+    from ..presentation.adapters.difficulty_adapter import DifficultyAdapter
+    from ..presentation.adapters.score_prediction_adapter import ScorePredictionAdapter
     from ..presentation.adapters.font_adapter import FontAdapter
     from ..presentation.adapters.local_article_adapter import LocalArticleAdapter
     from ..presentation.adapters.text_adapter import TextAdapter
@@ -128,6 +131,7 @@ class UseCases:
 class Services:
     char_stats: CharStatsService
     typing: TypingService
+    difficulty: "DifficultyService"
 
 
 @dataclass
@@ -135,6 +139,8 @@ class Adapters:
     typing: TypingAdapter
     text: TextAdapter
     char_stats: CharStatsAdapter
+    difficulty: "DifficultyAdapter"
+    score_prediction: "ScorePredictionAdapter"
     wenlai: WenlaiAdapter
     ai_text: AiTextAdapter
     local_article: LocalArticleAdapter
@@ -341,6 +347,7 @@ def create_use_cases(
 
 def create_services(infra: Infra, runtime_config: RuntimeConfig) -> Services:
     from ..domain.services.char_stats_service import CharStatsService
+    from ..domain.services.difficulty_service import DifficultyService
     from ..domain.services.typing_service import TypingService
     from ..integration.qt_async_executor import QtAsyncExecutor
     from ..integration.sqlite_char_stats_repository import SqliteCharStatsRepository
@@ -358,9 +365,14 @@ def create_services(infra: Infra, runtime_config: RuntimeConfig) -> Services:
 
     typing_service = TypingService(char_stats_service=char_stats_service)
 
+    # 难度评分词库随包分发；加载失败时服务保持未加载，调用方按无效结果处理
+    difficulty_service = DifficultyService()
+    difficulty_service.ensure_loaded()
+
     return Services(
         char_stats=char_stats_service,
         typing=typing_service,
+        difficulty=difficulty_service,
     )
 
 
@@ -384,6 +396,8 @@ def create_adapters(
     from ..presentation.adapters.typing_adapter import TypingAdapter
     from ..presentation.adapters.text_adapter import TextAdapter
     from ..presentation.adapters.char_stats_adapter import CharStatsAdapter
+    from ..presentation.adapters.difficulty_adapter import DifficultyAdapter
+    from ..presentation.adapters.score_prediction_adapter import ScorePredictionAdapter
     from ..presentation.adapters.wenlai_adapter import WenlaiAdapter
     from ..presentation.adapters.ai_text_adapter import AiTextAdapter
     from ..presentation.adapters.local_article_adapter import LocalArticleAdapter
@@ -420,6 +434,10 @@ def create_adapters(
         in_memory_provider_cls=InMemorySegmentProvider,
     )
     char_stats_adapter = CharStatsAdapter(char_stats_service=services.char_stats)
+    difficulty_adapter = DifficultyAdapter(difficulty_service=services.difficulty)
+    score_prediction_adapter = ScorePredictionAdapter(
+        char_stats_service=services.char_stats
+    )
     wenlai_adapter = WenlaiAdapter(
         gateway=gateways.wenlai,
         load_usecase=use_cases.load_wenlai_text,
@@ -517,6 +535,8 @@ def create_adapters(
         typing=typing_adapter,
         text=text_adapter,
         char_stats=char_stats_adapter,
+        difficulty=difficulty_adapter,
+        score_prediction=score_prediction_adapter,
         wenlai=wenlai_adapter,
         ai_text=ai_text_adapter,
         local_article=local_article_adapter,

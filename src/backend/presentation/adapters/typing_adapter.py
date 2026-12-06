@@ -33,6 +33,8 @@ class TypingAdapter(QObject):
     charNumChanged = Signal()
     totalTimeChanged = Signal()
     typingEnded = Signal()
+    # 重打文本就绪：(文本, 错字项, 慢字项, 摘要)
+    retypeTextReady = Signal(str, list, list, str)
     readOnlyChanged = Signal()
     historyRecordUpdated = Signal(dict)
     backspaceChanged = Signal()
@@ -73,6 +75,8 @@ class TypingAdapter(QObject):
         self._slice_index: int | None = None
         # 分片完成时的 score_data 快照（在 _check_typing_complete 中捕获）
         self._last_slice_stats: dict | None = None
+        # 最近一次完成时的重打文本构建结果
+        self._last_retype = None
         self._is_paused = False
 
         # 信号发射缓存（避免无变化时重复触发 QML 重新评估）
@@ -176,6 +180,8 @@ class TypingAdapter(QObject):
             ts.score_data.peak_key_stroke = ts.peak_key_stroke
             ts.score_data.peak_code_length = ts.peak_code_length
             ts.capture_slow_chars()
+            # 错字/慢字重打文本：必须在 flush_char_stats 清空 _dirty 之前构建
+            self._last_retype = ts.build_retype_text()
 
             self._typing_service.flush_char_stats()
 
@@ -221,6 +227,13 @@ class TypingAdapter(QObject):
 
             self.typingEnded.emit()
             self.historyRecordUpdated.emit(record)
+            if self._last_retype is not None:
+                self.retypeTextReady.emit(
+                    self._last_retype.text,
+                    list(self._last_retype.wrong_items),
+                    list(self._last_retype.slow_items),
+                    self._last_retype.summary,
+                )
             return True
         return False
 

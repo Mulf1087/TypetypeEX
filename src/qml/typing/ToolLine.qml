@@ -17,6 +17,11 @@ QQC.Pane {
     signal requestShuffle
     signal requestOpenSliceConfig // 打开载文设置 Dialog
     signal requestSendText // 发文：复制文本段+元数据到剪贴板
+    signal requestRetypeWrongSlow // 重打错字/慢字
+
+    // 错字/慢字重打：最近一次完成时的构建结果
+    property string retypeText: ""
+    property string retypeSummary: ""
 
     // 自定义 Pane 的背景（跟随 RinUI 主题）
     background: Rectangle {
@@ -73,6 +78,26 @@ QQC.Pane {
             text: qsTr("重打[F3]")
             onClicked: {
                 root.requestRetype();
+            }
+        }
+
+        // 重打错字/慢字：仅在刚完成一次跟打且有错字或慢字时可用
+        Button {
+            id: retypeWrongSlow
+            width: Math.max(implicitWidth, 104)
+            height: 36
+            enabled: root.retypeText.length > 0
+            text: root.retypeSummary.length > 0
+                ? qsTr("错慢重打[%1]").arg(root.retypeSummary)
+                : qsTr("错慢重打")
+            onClicked: {
+                root.requestRetypeWrongSlow();
+            }
+
+            ToolTip {
+                text: qsTr("把刚才打错的字和打得慢的字抽出来重复练习")
+                parent: parent
+                visible: parent.hovered
             }
         }
 

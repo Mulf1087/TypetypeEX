@@ -18,6 +18,7 @@ from time import time
 from ...models.entity.session_stat import SessionStat
 from ...utils.logger import log_debug
 from .char_stats_service import CharStatsService
+from .retype_service import RetypeRequest, RetypeResult, RetypeTextBuilder
 
 # 标顶排除标点集——输入法使用标点符号把首选字顶上屏时，
 # 标点字符不应参与打词率计算。
@@ -56,6 +57,9 @@ class TypingState:
     peak_code_length: float = float("inf")
     char_commit_times: dict[int, float] = field(default_factory=dict)
     phrase_positions: set[int] = field(default_factory=set)
+    # 本次会话的最终错字：位置 -> 该位置应打的字。
+    # 打错时写入；回改正确或该位置被删除时移除。完成时留下的即真正没改对的字。
+    session_wrong_chars: dict[int, str] = field(default_factory=dict)
     last_punct_key_time_ms: float = 0.0
     last_punct_key_code: int = 0
 
@@ -212,6 +216,31 @@ class TypingService:
         self._state.peak_speed = 0.0
         self._state.peak_key_stroke = 0.0
         self._state.peak_code_length = float("inf")
+        self._state.session_wrong_chars = {}
+
+    @property
+    def session_wrong_chars(self) -> dict[int, str]:
+        """本次会话的最终错字（位置 -> 应打的字）。"""
+        return dict(self._state.session_wrong_chars)
+
+    def build_retype_text(
+        self,
+        wrong_repeat: int = 3,
+        slow_repeat: int = 2,
+        max_entries: int = 40,
+    ) -> RetypeResult:
+        """用本次会话的错字与慢字拼出重打文本。
+
+        需在 ``capture_slow_chars()`` 之后调用，否则慢字数据可能尚未捕获。
+        """
+        request = RetypeRequest(
+            wrong_chars=self.session_wrong_chars,
+            slow_entries=list(self._state.score_data.slow_chars or []),
+            wrong_repeat=wrong_repeat,
+            slow_repeat=slow_repeat,
+            max_entries=max_entries,
+        )
+        return RetypeTextBuilder.build(request)
 
     def set_plain_doc(self, text: str) -> None:
         """设置目标文本。"""
@@ -301,6 +330,12 @@ class TypingService:
                 is_error = s[i] != char
                 char_updates.append((pos, char, is_error))
 
+                # 维护最终错字：打错记下应打的字，改对则移除
+                if is_error:
+                    self._state.session_wrong_chars[pos] = char
+                else:
+                    self._state.session_wrong_chars.pop(pos, None)
+
                 # 更新 prefix_sum
                 pre_sum = (
                     self._state.wrong_char_prefix_sum.get(pos - 1, 0) if pos > 0 else 0
@@ -366,6 +401,12 @@ class TypingService:
                 is_error = s[i] != char
                 char_updates.append((begin_pos + i, char, is_error))
 
+                # 维护最终错字：替换后打错则记下，打对则移除
+                if is_error:
+                    self._state.session_wrong_chars[begin_pos + i] = char
+                else:
+                    self._state.session_wrong_chars.pop(begin_pos + i, None)
+
                 # 更新 prefix_sum
                 pre_sum = (
                     self._state.wrong_char_prefix_sum.get(begin_pos + i - 1, 0)
@@ -385,6 +426,7 @@ class TypingService:
                 for i in range(char_count + grow_length, char_count):
                     char_updates.append((i, "", False))
                     self._state.phrase_positions.discard(i)
+                    self._state.session_wrong_chars.pop(i, None)
                 self._state.last_commit_time_ms = now_ms
 
             self._state.score_data.char_count += grow_length

@@ -83,6 +83,7 @@ jobs:
             --noinclude-dlls=libQt6WebEngine* \
             --include-data-dir=src/qml=src/qml \
             --include-data-dir=resources/texts=resources/texts \
+            --include-data-dir=resources/difficulty=resources/difficulty \
             --include-data-dir=resources/ott-repo=resources/ott-repo \
             --include-data-files=resources/images/TypeTypeLogo.png=resources/images/TypeTypeLogo.png \
             --include-data-files=resources/fonts/HarmonyOS_Sans_SC_Regular.ttf=resources/fonts/HarmonyOS_Sans_SC_Regular.ttf \
@@ -162,6 +163,7 @@ jobs:
             --assume-yes-for-downloads `
             --include-data-dir=src/qml=src/qml `
             --include-data-dir=resources/texts=resources/texts `
+            --include-data-dir=resources/difficulty=resources/difficulty `
             --include-data-dir=resources/ott-repo=resources/ott-repo `
             --include-data-files=resources/images/TypeTypeLogo.png=resources/images/TypeTypeLogo.png `
             --include-data-files=resources/fonts/HarmonyOS_Sans_SC_Regular.ttf=resources/fonts/HarmonyOS_Sans_SC_Regular.ttf `
@@ -240,6 +242,7 @@ jobs:
             --mode=app \
             --include-data-dir=src/qml=src/qml \
             --include-data-dir=resources/texts=resources/texts \
+            --include-data-dir=resources/difficulty=resources/difficulty \
             --include-data-dir=resources/ott-repo=resources/ott-repo \
             --include-data-files=resources/images/TypeTypeLogo.png=resources/images/TypeTypeLogo.png \
             --include-data-files=resources/fonts/HarmonyOS_Sans_SC_Regular.ttf=resources/fonts/HarmonyOS_Sans_SC_Regular.ttf \
