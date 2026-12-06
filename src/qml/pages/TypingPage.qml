@@ -44,6 +44,11 @@ Item {
         _setUpperTextSafe(plainText);
         appBridge.handleLoadedText(upperPane.textDocument, plainText);
         upperPane.setCursorAndScroll(0, true);
+        // 本地难度评级 + 个人成绩预测：异步计算，不阻塞文本上屏
+        if (appBridge) {
+            appBridge.computeDifficulty(plainText);
+            appBridge.predictScore(plainText);
+        }
         // handleLoadedText 完成后，延迟到当前事件循环末尾再同步 lastText。
         // 这样可以捕获所有异步 onTextChanged 事件（如 IME preedit 清除），
         // 确保 lastText 始终与 lowerPane.text 一致。
@@ -371,6 +376,15 @@ Item {
     // 光标/字体状态变化需要守卫，防止页面切换后旧事件干扰
     Connections {
         target: appBridge
+
+        function onRetypeTextReady(text, wrongItems, slowItems, summary) {
+            toolLine.retypeText = text || ""
+            toolLine.retypeSummary = summary || ""
+        }
+    }
+
+    Connections {
+        target: appBridge
         enabled: typingPage.active
 
         function onCursorPosChanged(newPos) {
@@ -476,6 +490,11 @@ Item {
 
         function onRequestRetype() {
             handleRetypeRequest();
+        }
+
+        function onRequestRetypeWrongSlow() {
+            if (!appBridge || toolLine.retypeText.length === 0) return;
+            appBridge.loadRetypeText(toolLine.retypeText);
         }
 
         function onRequestOpenSliceConfig() {
@@ -668,6 +687,14 @@ Item {
                     height: Math.max(implicitHeight, leftFlickable.height)
                     spacing: 0
 
+                    ScoreArea {
+                        id: scoreArea
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 36
+                        Layout.minimumHeight: 36
+                        Layout.maximumHeight: 36
+                    }
+
                     UpperPane {
                         id: upperPane
                         fontSize: fontMetricsText.sharedFontSize  // 绑定到共享属性
@@ -675,14 +702,6 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: fontMetricsText.height * 8
                         Layout.minimumHeight: fontMetricsText.height > 0 ? fontMetricsText.height * 2 : 80
-                    }
-
-                    ScoreArea {
-                        id: scoreArea
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 36
-                        Layout.minimumHeight: 36
-                        Layout.maximumHeight: 36
                     }
 
                     Rectangle {
@@ -894,7 +913,7 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
-                    text: appBridge ? appBridge.windowTitle : "TypeType"
+                    text: appBridge ? appBridge.windowTitle : "TypeType跟打器"
                     elide: Text.ElideRight
                     typography: Typography.Body
                     color: Theme.currentTheme

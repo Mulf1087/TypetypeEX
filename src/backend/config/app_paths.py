@@ -10,6 +10,11 @@ from pathlib import Path
 APP_NAME = "TypeType"
 LINUX_DIR_NAME = "typetype"
 
+# 用户可见的软件名称（窗口标题、应用显示名）。
+# 与 APP_NAME 解耦：APP_NAME 决定数据目录（~/Library/Application Support/TypeType），
+# 改动会导致历史打字数据与配置"消失"，因此改名只动显示名。
+APP_DISPLAY_NAME = "TypeType跟打器"
+
 
 def _user_root_dir() -> Path:
     system = platform.system()

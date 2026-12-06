@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import Property, QObject, Signal, Slot
 from PySide6.QtQuick import QQuickTextDocument
 
+from ..config.app_paths import APP_DISPLAY_NAME
 from ..ports.key_codes import KeyCodes
 from ..utils.logger import log_info
 
@@ -27,6 +28,8 @@ if TYPE_CHECKING:
     from ..integration.slice_metrics_prefs_store import SliceMetricsPrefsStore
     from ..integration.text_slice_progress_store import TextSliceProgressStore
     from .adapters.char_stats_adapter import CharStatsAdapter
+    from .adapters.difficulty_adapter import DifficultyAdapter
+    from .adapters.score_prediction_adapter import ScorePredictionAdapter
     from .adapters.local_article_adapter import LocalArticleAdapter
     from .adapters.registry_adapter import RegistryAdapter
     from .adapters.text_adapter import TextAdapter
@@ -200,12 +203,20 @@ class Bridge(QObject):
     updateCheckFinished = Signal(bool, str, str)  # (available, version, error)
     updateDownloadProgress = Signal(int)  # 0-100
     updateStatusChanged = Signal(str)  # 状态文本
+    # 本地难度评分结果：(score, rank, label, charCount, isValid)
+    difficultyComputed = Signal(float, str, str, int, bool)
+    # 错字/慢字重打文本就绪：(文本, 错字项, 慢字项, 摘要)
+    retypeTextReady = Signal(str, list, list, str)
+    # 成绩预测结果：(秒, 速度, 字数, 置信度, 展示文本, 是否有效)
+    predictionReady = Signal(float, float, int, float, str, bool)
 
     def __init__(
         self,
         typing_adapter: TypingAdapter,
         text_adapter: TextAdapter,
         char_stats_adapter: CharStatsAdapter,
+        difficulty_adapter: "DifficultyAdapter | None" = None,
+        score_prediction_adapter: "ScorePredictionAdapter | None" = None,
         upload_text_adapter: UploadTextAdapter | None = None,
         registry_adapter: "RegistryAdapter | None" = None,
         wenlai_adapter: WenlaiAdapter | None = None,
@@ -231,6 +242,8 @@ class Bridge(QObject):
         self._typing_adapter = typing_adapter
         self._text_adapter = text_adapter
         self._char_stats_adapter = char_stats_adapter
+        self._difficulty_adapter = difficulty_adapter
+        self._score_prediction_adapter = score_prediction_adapter
         self._upload_text_adapter = upload_text_adapter
         self._registry_adapter = registry_adapter
         self._wenlai_adapter = wenlai_adapter
@@ -430,6 +443,15 @@ class Bridge(QObject):
         self.textLoadFailed.emit(message)
 
     def _connect_char_stats_signals(self) -> None:
+        if self._difficulty_adapter:
+            self._difficulty_adapter.difficultyComputed.connect(
+                self.difficultyComputed
+            )
+        self._typing_adapter.retypeTextReady.connect(self.retypeTextReady)
+        if self._score_prediction_adapter:
+            self._score_prediction_adapter.predictionReady.connect(
+                self.predictionReady
+            )
         self._char_stats_adapter.weakestCharsLoaded.connect(
             self.weakestCharsLoaded.emit
         )
@@ -888,7 +910,7 @@ class Bridge(QObject):
             self._wenlai_adapter.current_text if self._wenlai_adapter else None
         )
         if self._wenlai_adapter and self._wenlai_adapter.is_active and current_text:
-            parts = ["TypeType"]
+            parts = [APP_DISPLAY_NAME]
             if self._typing_adapter.is_paused:
                 parts.append("暂停")
             if current_text.difficulty_text:
@@ -899,7 +921,7 @@ class Bridge(QObject):
             return " ".join(parts)
 
         text_title = self._typing_adapter.text_title
-        parts = ["TypeType"]
+        parts = [APP_DISPLAY_NAME]
         if self._typing_adapter.is_paused:
             parts.append("暂停")
         if char_num != "0/0":
@@ -986,6 +1008,50 @@ class Bridge(QObject):
         return self._ziti_adapter.loaded_count if self._ziti_adapter else 0
 
     # Slot 入口
+
+    # ------------------------------------------------------------------
+    # 本地难度评分
+    # ------------------------------------------------------------------
+    # ------------------------------------------------------------------
+    # 错字 / 慢字重打
+    # ------------------------------------------------------------------
+    @Slot(str)
+    def loadRetypeText(self, text: str) -> None:
+        """把重打文本载入跟打区。
+
+        走与剪贴板载文相同的会话准备流程，只是文本由调用方给出。
+        """
+        if not text:
+            return
+        if self._typing_adapter.is_slice_mode():
+            self.exitSliceMode()
+        self._coordinator.invalidate_request()
+        self._clear_wenlai_active()
+        self._clear_local_article_active()
+        self._clear_trainer_active()
+        self._typing_adapter.prepare_for_text_load()
+        self._coordinator.pending_standard_source_key = ""
+        self._text_adapter.loadTextFromContent(text, "错字慢字重打")
+        self._typing_adapter.setup_clipboard_session()
+
+    @Slot(str)
+    def computeDifficulty(self, text: str) -> None:
+        """异步计算文本难度，结果经 difficultyComputed 信号返回。"""
+        if self._difficulty_adapter:
+            self._difficulty_adapter.computeDifficulty(text)
+
+    @Slot(str)
+    def predictScore(self, text: str) -> None:
+        """异步预测文本成绩，结果经 predictionReady 信号返回。"""
+        if self._score_prediction_adapter:
+            self._score_prediction_adapter.predictScore(text)
+
+    @Slot(str, result=str)
+    def computeDifficultySync(self, text: str) -> str:
+        """同步计算难度，返回形如 ``普 1.55`` 的文本（供探针与测试使用）。"""
+        if not self._difficulty_adapter:
+            return ""
+        return self._difficulty_adapter.computeDifficultySync(text)
 
     @Slot(str)
     def handlePinyin(self, s: str) -> None:
