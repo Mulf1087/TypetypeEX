@@ -39,7 +39,6 @@ if TYPE_CHECKING:
     from .adapters.wenlai_adapter import WenlaiAdapter
     from .adapters.ai_text_adapter import AiTextAdapter
     from .adapters.font_adapter import FontAdapter
-    from .adapters.update_adapter import UpdateAdapter
     from .adapters.ziti_adapter import ZitiAdapter
 
 from .models.open_library_model import ExpandedStateStore, OpenLibraryListModel
@@ -199,10 +198,6 @@ class Bridge(QObject):
     fontRemoved = Signal(bool, str)
     readerFontPathChanged = Signal()
     readerFontUrlChanged = Signal(str)
-    # OTA 更新信号（ADR-014）
-    updateCheckFinished = Signal(bool, str, str)  # (available, version, error)
-    updateDownloadProgress = Signal(int)  # 0-100
-    updateStatusChanged = Signal(str)  # 状态文本
     # 本地难度评分结果：(score, rank, label, charCount, isValid)
     difficultyComputed = Signal(float, str, str, int, bool)
     # 错字/慢字重打文本就绪：(文本, 错字项, 慢字项, 摘要)
@@ -231,7 +226,6 @@ class Bridge(QObject):
         slice_metrics_prefs_store: "SliceMetricsPrefsStore | None" = None,
         text_slice_progress_store: "TextSliceProgressStore | None" = None,
         ott_segment_provider_cls: "type | None" = None,
-        update_adapter: "UpdateAdapter | None" = None,
         open_library_view_state_store: "ExpandedStateStore | None" = None,
     ):
         super().__init__()
@@ -260,9 +254,6 @@ class Bridge(QObject):
         self._text_slice_progress_store = text_slice_progress_store
         # OttSegmentProvider 类由 container.py 装配注入（复用同一实现，参数每次实例化）
         self._ott_segment_provider_cls = ott_segment_provider_cls
-        self._update_adapter = update_adapter
-        self._update_available = False
-        self._update_version = ""
         self._is_special_platform = key_listener is not None
         self._lower_pane_focused = False
         self._text_id = 0
@@ -297,7 +288,6 @@ class Bridge(QObject):
         self._connect_trainer_signals()
         self._connect_font_signals()
         self._connect_key_listener()
-        self._connect_update_signals()
 
         self.specialPlatformConfirmed.emit(self._is_special_platform)
         log_info(f"[Bridge] 检测到平台特殊性: {self._is_special_platform}")
@@ -680,42 +670,6 @@ class Bridge(QObject):
         if self._key_listener:
             self._key_listener.keyPressed.connect(self.on_key_received)
 
-    def _connect_update_signals(self) -> None:
-        """连接 OTA 更新适配层信号（ADR-014）。"""
-        if not self._update_adapter:
-            return
-        self._update_adapter.checkFinished.connect(self._on_update_check_finished)
-        self._update_adapter.downloadProgress.connect(self.updateDownloadProgress.emit)
-        self._update_adapter.statusChanged.connect(self.updateStatusChanged.emit)
-
-    def _on_update_check_finished(
-        self, available: bool, version: str, error: str
-    ) -> None:
-        self._update_available = bool(available)
-        self._update_version = version if available else ""
-        self.updateCheckFinished.emit(available, version, error)
-
-    @Slot()
-    def checkForUpdate(self) -> None:
-        """手动检查更新（强制）。"""
-        if self._update_adapter:
-            self._update_adapter.check_now()
-
-    @Slot(str)
-    def downloadAndInstallUpdate(self, version: str) -> None:
-        """下载并安装指定版本。"""
-        if self._update_adapter:
-            self._update_adapter.download_and_install(version)
-
-    @Slot()
-    def dismissUpdate(self) -> None:
-        """关闭更新提示。"""
-        self._update_available = False
-        self._update_version = ""
-        if self._update_adapter:
-            self._update_adapter.dismiss()
-        self.updateStatusChanged.emit("")
-
     @Property(QObject, constant=True)
     def openLibraryModel(self) -> QObject:  # noqa: N802
         """开源文库分组列表模型（RepoEntriesPanel 的 ListView model）。"""
@@ -723,27 +677,12 @@ class Bridge(QObject):
 
     @Property(str, constant=True)
     def currentVersion(self) -> str:
-        if self._update_adapter:
-            return self._update_adapter.current_version
         try:
             from src.backend.version import APP_VERSION
 
             return str(APP_VERSION)
         except ImportError:
             return "0.1.0"
-
-    @Property(bool, notify=updateStatusChanged)
-    def updateAvailable(self) -> bool:
-        return self._update_available
-
-    @Property(str, notify=updateStatusChanged)
-    def updateVersion(self) -> str:
-        return self._update_version
-
-    def trigger_auto_update_check(self) -> None:
-        """启动时自动检查（失败静默；QApplication 就绪后由 main.py 调用）。"""
-        if self._update_adapter:
-            self._update_adapter.start_auto_check()
 
     def on_key_received(self, keyCode: int, deviceName: str) -> None:
         if not self._lower_pane_focused or KeyCodes.is_modifier(keyCode):

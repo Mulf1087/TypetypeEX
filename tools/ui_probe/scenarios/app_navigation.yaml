@@ -65,9 +65,9 @@ steps:
     action: click
     find: {text: "设置", index: 0}
 
-  - name: 设置页：关于与更新区块在位
+  - name: 设置页：关于区块在位
     action: assert
-    find: {text_equals: "关于与更新"}
+    find: {text_equals: "关于"}
     expect:
       visible: true
 

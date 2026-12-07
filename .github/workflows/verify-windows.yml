@@ -49,6 +49,8 @@ jobs:
       - name: 运行打包
         run: |
           uv run python -m nuitka main.py `
+            --output-filename=typetype `
+            --output-folder-name=typetype `
             --follow-imports `
             --enable-plugin=pyside6 `
             --include-qt-plugins=qml `
@@ -76,20 +78,18 @@ jobs:
             --include-data-files=resources/fonts/LXGWWenKai-Regular.ttf=resources/fonts/LXGWWenKai-Regular.ttf `
             --include-data-dir=resources/trainer=resources/trainer `
             --include-data-dir=resources/ziti=resources/ziti `
-            --include-data-dir=resources/updater=resources/updater
         working-directory: build-src
 
       - name: 校验产物
         run: |
-          $distDir = "build-src\deployment\main.dist"
+          $distDir = "build-src\deployment\typetype.dist"
           if (-not (Test-Path $distDir)) { throw "未找到打包输出目录 $distDir" }
 
           Write-Host "=== 关键文件校验 ==="
           $required = @(
-            "$distDir\main.exe",
+            "$distDir\typetype.exe",
             "$distDir\resources\difficulty\vocab.json",
             "$distDir\resources\ott-repo\ott-repo.json",
-            "$distDir\resources\updater\updater.bat",
             "$distDir\src\qml\pages\TypingPage.qml",
             "$distDir\src\qml\typing\ScoreArea.qml"
           )
@@ -99,7 +99,7 @@ jobs:
           }
 
           Write-Host "=== 可执行文件信息 ==="
-          $exe = Get-Item "$distDir\main.exe"
+          $exe = Get-Item "$distDir\typetype.exe"
           Write-Host "大小: $([math]::Round($exe.Length / 1MB, 1)) MB"
           $ver = $exe.VersionInfo
           Write-Host "ProductName: $($ver.ProductName)"
@@ -113,7 +113,7 @@ jobs:
 
       - name: 创建压缩包
         run: |
-          Compress-Archive -Path "build-src\deployment\main.dist\*" -DestinationPath typetype-windows-amd64.zip
+          Compress-Archive -Path "build-src\deployment\typetype.dist\*" -DestinationPath typetype-windows-amd64.zip
 
       - name: 上传 artifact
         uses: actions/upload-artifact@v4

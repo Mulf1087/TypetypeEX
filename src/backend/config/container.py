@@ -73,7 +73,6 @@ if TYPE_CHECKING:
     from ..presentation.adapters.wenlai_adapter import WenlaiAdapter
     from ..presentation.adapters.registry_adapter import RegistryAdapter
     from ..presentation.adapters.ai_text_adapter import AiTextAdapter
-    from ..presentation.adapters.update_adapter import UpdateAdapter
     from ..presentation.adapters.ziti_adapter import ZitiAdapter
 
 
@@ -152,8 +151,6 @@ class Adapters:
     key_listener: KeyListener | None
     # OttSegmentProvider 类（Bridge 分片会话用），container 装配一次、两处复用
     ott_segment_provider_cls: type | None = None
-    # OTA 更新适配层（ADR-014）；并行 lane 未提供 update_checker 时为空
-    update: "UpdateAdapter | None" = None
     # 常驻到期调度器（生命周期跟随 container，防 GC 后自动刷新失效）
     scheduler: "RefreshScheduler | None" = None
 
@@ -406,7 +403,6 @@ def create_adapters(
     from ..presentation.adapters.font_adapter import FontAdapter
     from ..presentation.adapters.registry_adapter import RegistryAdapter
     from ..presentation.adapters.upload_text_adapter import UploadTextAdapter
-    from ..presentation.adapters.update_adapter import UpdateAdapter
     from ..application.gateways.font_gateway import FontGateway
     from ..integration.qt_async_executor import QtAsyncExecutor
     from ..integration.entry_snapshot_store import EntrySnapshotStore
@@ -514,23 +510,6 @@ def create_adapters(
     if key_listener:
         log_info("因系统平台特殊性，全局监听器已启动")
 
-    # OTA 更新检查（ADR-014）：UpdateChecker 由并行 lane（update_checker.py）提供。
-    # 若该 lane 尚未完成，update_adapter 保持 None，启动/设置页自动降级隐藏更新能力。
-    update_adapter: UpdateAdapter | None = None
-    try:
-        from ..integration.update_checker import UpdateChecker
-
-        update_checker = UpdateChecker(
-            download_mirrors=runtime_config.update.mirrors or None,
-            router=providers.router,
-        )
-        update_adapter = UpdateAdapter(
-            update_checker=update_checker,
-            runtime_config=runtime_config,
-        )
-    except ImportError:
-        log_info("更新检查模块（update_checker.py）未就绪，更新功能暂不可用")
-
     return Adapters(
         typing=typing_adapter,
         text=text_adapter,
@@ -547,7 +526,6 @@ def create_adapters(
         upload_text=upload_text_adapter,
         key_listener=key_listener,
         ott_segment_provider_cls=OttSegmentProvider,
-        update=update_adapter,
         scheduler=refresh_scheduler,
     )
 

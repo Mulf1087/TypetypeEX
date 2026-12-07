@@ -244,8 +244,98 @@ def test_all_appbridge_refs_are_valid_api():
         refs = _get_qml_refs(source)
         if not refs:
             continue
-        unknown = refs - BRIDGE_SLOTS - BRIDGE_PROPERTIES - ALLOWLIST
+        unknown = refs - BRIDGE_SLOTS - BRIDGE_PROPERTIES - BRIDGE_SIGNALS - ALLOWLIST
         assert not unknown, (
             f"{qml_file.relative_to(PROJECT_ROOT)}: "
             f"unknown appBridge references: {sorted(unknown)}"
         )
+
+
+def test_update_feature_fully_removed():
+    """软件内更新功能应已彻底移除（不检查更新、不提示新版本）。"""
+    bridge_source = BRIDGE_PATH.read_text(encoding="utf-8")
+    for name in (
+        "checkForUpdate",
+        "downloadAndInstallUpdate",
+        "dismissUpdate",
+        "trigger_auto_update_check",
+        "updateAvailable",
+        "updateVersion",
+        "updateCheckFinished",
+        "updateDownloadProgress",
+        "updateStatusChanged",
+        "UpdateAdapter",
+    ):
+        assert name not in bridge_source, f"bridge 仍残留更新接口: {name}"
+
+    for qml_file in sorted(QML_DIR.rglob("*.qml")):
+        source = qml_file.read_text(encoding="utf-8")
+        for name in (
+            "checkForUpdate",
+            "downloadAndInstallUpdate",
+            "dismissUpdate",
+            "onUpdateCheckFinished",
+            "onUpdateDownloadProgress",
+            "onUpdateStatusChanged",
+        ):
+            assert name not in source, (
+                f"{qml_file.relative_to(PROJECT_ROOT)}: 仍残留更新入口: {name}"
+            )
+
+    for rel in (
+        "src/backend/integration/update_checker.py",
+        "src/backend/workers/update_worker.py",
+        "src/backend/presentation/adapters/update_adapter.py",
+        "scripts/gen_version_manifest.py",
+        "resources/updater/updater.sh",
+        "resources/updater/updater.bat",
+    ):
+        assert not (PROJECT_ROOT / rel).exists(), f"更新相关文件未删除: {rel}"
+
+    # 版本号展示仍需保留
+    assert "currentVersion" in bridge_source
+
+
+def test_update_feature_fully_removed():
+    """软件内更新功能应已彻底移除（不检查更新、不提示新版本）。"""
+    bridge_source = BRIDGE_PATH.read_text(encoding="utf-8")
+    for name in (
+        "checkForUpdate",
+        "downloadAndInstallUpdate",
+        "dismissUpdate",
+        "trigger_auto_update_check",
+        "updateAvailable",
+        "updateVersion",
+        "updateCheckFinished",
+        "updateDownloadProgress",
+        "updateStatusChanged",
+        "UpdateAdapter",
+    ):
+        assert name not in bridge_source, f"bridge 仍残留更新接口: {name}"
+
+    for qml_file in sorted(QML_DIR.rglob("*.qml")):
+        source = qml_file.read_text(encoding="utf-8")
+        for name in (
+            "checkForUpdate",
+            "downloadAndInstallUpdate",
+            "dismissUpdate",
+            "onUpdateCheckFinished",
+            "onUpdateDownloadProgress",
+            "onUpdateStatusChanged",
+        ):
+            assert name not in source, (
+                f"{qml_file.relative_to(PROJECT_ROOT)}: 仍残留更新入口: {name}"
+            )
+
+    for rel in (
+        "src/backend/integration/update_checker.py",
+        "src/backend/workers/update_worker.py",
+        "src/backend/presentation/adapters/update_adapter.py",
+        "scripts/gen_version_manifest.py",
+        "resources/updater/updater.sh",
+        "resources/updater/updater.bat",
+    ):
+        assert not (PROJECT_ROOT / rel).exists(), f"更新相关文件未删除: {rel}"
+
+    # 版本号展示仍需保留
+    assert "currentVersion" in bridge_source

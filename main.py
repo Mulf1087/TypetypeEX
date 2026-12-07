@@ -120,14 +120,8 @@ def bootstrap(argv: list[str] | None = None) -> AppRuntime:
         slice_metrics_prefs_store=slice_metrics_store,
         text_slice_progress_store=text_slice_progress_store,
         ott_segment_provider_cls=adapters.ott_segment_provider_cls,
-        update_adapter=adapters.update,
         open_library_view_state_store=open_library_view_state_store,
     )
-
-    # ADR-014：QApplication 就绪后按配置触发一次后台自动更新检查（失败静默）。
-    # update_adapter 未装配（并行 lane 未完成）时无操作。
-    if runtime_config.update.enabled and runtime_config.update.auto_check:
-        bridge.trigger_auto_update_check()
 
     # QML 引擎
     rin_window = RinUIWindow()

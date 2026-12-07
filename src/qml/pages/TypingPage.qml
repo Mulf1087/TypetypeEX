@@ -668,12 +668,12 @@ Item {
             }
         }
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 8
 
-            // 左侧主要内容区
+            // 左侧主要内容区（原文区 / 输入区可滚动）
             Flickable {
                 id: leftFlickable
                 Layout.fillWidth: true
@@ -880,14 +880,15 @@ Item {
                             }
                         }
                     }
-
-                    HistoryArea {
-                        id: historyArea
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true  // 拿走所有剩余空间
-                        Layout.minimumHeight: 72  // 最小高度保证至少能看到一条历史记录
-                    }
                 }
+            }
+
+            // 历史记录区：独立于上方滚动区，保证始终可见
+            HistoryArea {
+                id: historyArea
+                Layout.fillWidth: true
+                Layout.preferredHeight: 180
+                Layout.minimumHeight: 120
             }
         }
 

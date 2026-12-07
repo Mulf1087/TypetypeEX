@@ -106,17 +106,19 @@ macOS 打包沿用上游 `.github/workflows/build-release.yml` 的 `build-macos`
 
 - `--macos-app-icon=resources/images/AppIcon.icns`
 - `--macos-app-name="TypeType跟打器"`
+- `--output-filename=typetype`（主程序名，默认会用入口模块名 `main`）
+- `--output-folder-name=typetype`（产物目录名，默认 `main.app` / `main.dist`）
 - `--include-data-dir=resources/difficulty=resources/difficulty`
 
 打包后需修正 `CFBundleIdentifier`（Nuitka 会将其设为中文名，macOS 要求反域名 ASCII 格式）并重签名：
 
 ```bash
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.mulf1087.typetypeex" \
-  build-src/deployment/main.app/Contents/Info.plist
-codesign --force --sign - build-src/deployment/main.app
+  build-src/deployment/typetype.app/Contents/Info.plist
+codesign --force --sign - build-src/deployment/typetype.app
 ```
 
-本地产物在 `build-src/deployment/main.app`（已 gitignore）。
+本地产物在 `build-src/deployment/typetype.app`（已 gitignore）。
 
 > **排查提示**：打包后资源找不到时，用 `TYPETYPE_LOG_LEVEL=info` 启动可看到资源加载日志。Nuitka 编译后 `__file__` 只是模块相对名，`Path(__file__).resolve()` 会基于当前工作目录解析，双击启动时工作目录为 `/`——定位资源应使用 `sys.executable`。
 
