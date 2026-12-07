@@ -1,25 +1,69 @@
 > [!NOTE]
-> **这是 [whynusn/typetype](https://github.com/whynusn/typetype) 的个人改版仓库（TypeTypeEX）**，在上游基础上做了跟打界面显示调整并补充了 macOS 打包产物。
+> **这是 [whynusn/typetype](https://github.com/whynusn/typetype) 的个人改版仓库（TypeTypeEX）**，软件名称为 **TypeType跟打器**。在上游基础上新增了文本难度评级、成绩预测、错慢重打，并调整了跟打界面显示与导航结构。
 > 上游文档保留在下方，改动明细见 [本仓库改动](#-本仓库改动)。
 
 ## 📦 下载
 
 | 平台 | 架构 | 下载 |
 | :--- | :--- | :--- |
-| **macOS** | Apple Silicon (arm64) | [typetype-macos-arm64.dmg](https://github.com/Mulf1087/TypetypeEX/releases/latest) |
+| **macOS** | Apple Silicon (arm64) | [typetype-macos-arm64-v0.4.5-ex.2.dmg](https://github.com/Mulf1087/TypetypeEX/releases/latest) |
 | Windows | — | 稍后提供 |
 
-**macOS 安装：** 双击 `.dmg` 打开，把 `typetype.app` 拖进 `Applications` 即可。
+当前版本 **v0.4.5-ex.2**，仅支持 Apple Silicon（arm64）、macOS 11.0 及以上。
 
-> ⚠️ **首次打开提示"无法验证开发者"**：本包为 ad-hoc 签名（未做 Apple 公证）。在 `应用程序` 中**右键 → 打开**，或执行 `xattr -dr com.apple.quarantine /Applications/typetype.app` 后再启动。
+**macOS 安装：** 双击 `.dmg` 打开，把 `TypeType跟打器.app` 拖进 `Applications` 即可。
+
+> ⚠️ **首次打开提示"无法验证开发者"**：本包为 ad-hoc 签名（未做 Apple 公证）。在 `应用程序` 中**右键 → 打开**，或执行 `xattr -dr com.apple.quarantine "/Applications/TypeType跟打器.app"` 后再启动。
 >
-> ⚠️ **需要授予输入监控权限**：首次使用全局键盘监听时，到 `系统设置 → 隐私与安全性 → 输入监控` 中勾选 TypeType。
+> ⚠️ **需要授予输入监控权限**：首次使用全局键盘监听时，到 `系统设置 → 隐私与安全性 → 输入监控` 中勾选 TypeType跟打器。
 
 ---
 
 ## 🔧 本仓库改动
 
-基于上游 `main` 分支（`5d101c5`，v0.4.5 之后约 89 个提交），改动集中在跟打界面显示与 macOS 打包：
+基于上游 `main` 分支（`5d101c5`），改动集中在跟打界面显示、导航结构、新增功能与 macOS 打包：
+
+### 新增功能
+
+#### 文本难度评级
+
+载文后自动评级，在数据条右侧显示徽标（如 `难度: 水 0.13`）。
+
+- **算法**：Trie 前缀树 + 动态规划最优分词。单字增加难度，多字常用词冲淡难度
+- **归一化**：按文本有效字数归一化，评分与文本长度无关
+- **评级**：分六档 —— 淼 / 水 / 易 / 普 / 难 / 虐
+- **词库**：`resources/difficulty/vocab.json`，由项目自身前/中/后 4500 单字表与常用词表生成
+
+改动位置：`src/backend/domain/services/difficulty_service.py`、`difficulty_adapter.py`、`difficulty_worker.py`
+
+#### 个人成绩预测
+
+载文后按历史打字画像预估用时与速度（如 `预计 5.4s 速 200（把握 0%）`）。
+
+- **贝叶斯收缩**：样本少的字向基线靠拢，避免个别异常样本带偏；基线本身也做收缩
+- **把握度**：样本充足的字占全文的比例。历史数据少时把握度低，随跟打积累上升
+- **无画像时**：仍会给出基于基线的预测，把握度为 0%
+
+改动位置：`src/backend/domain/services/score_predictor.py`、`score_prediction_adapter.py`、`score_prediction_worker.py`
+
+#### 错慢重打
+
+工具栏新增「错慢重打」按钮，一键生成由本轮错字与慢字组成的重打文本：错字在前、慢字在后、去重保序。
+
+改动位置：`src/backend/domain/services/retype_service.py`、`typing_service.py`
+
+#### 载文菜单移入左侧导航
+
+上游的六个载文来源切换位于载文页顶部，本仓库移入左侧导航「载文」下方，标题前缩进两格：
+
+`本地文库` / `文库仓库` / `练字` / `晴发文` / `AI 生成` / `自定义`
+
+- 左侧菜单可折叠，折叠后以弹出菜单切换来源
+- 六项共用同一页面实例，高亮按当前 `currentSource` 互斥，避免同时高亮
+
+改动位置：`RinUI/components/Navigation/NavigationSubItem.qml`、`NavigationItem.qml`、`src/qml/Main.qml`、`src/qml/pages/TextLoadHubPage.qml`
+
+> 上述三项新功能参考开源跟打器的**算法思路**独立实现，未复制其代码或数据（GPL-3.0 与 MIT 许可不兼容）。
 
 ### 跟打区着色
 
@@ -38,10 +82,19 @@
 | 字号 `sharedFontSize` | 40 | **28**（缩小 30%） |
 | 上方原文区高度 | 4 行 | **8 行** |
 | 下方输入区高度 | 3 行 | **8 行** |
+| 数据条位置 | 原文区下方 | **原文区上方** |
 
 同样宽度下每行字数增加约 40%，配合行数翻倍，单屏可见文字约为原来的 3.5 倍。字号仍可用 `+` / `-` 键在 8–72 之间临时微调。
 
 改动位置：`src/qml/pages/TypingPage.qml`
+
+### 软件名称
+
+应用显示名与窗口标题改为 **TypeType跟打器**。
+
+- 新增 `APP_DISPLAY_NAME` 常量供显示使用
+- `APP_NAME` 保持 `TypeType` 不变 —— 它决定数据目录 `~/Library/Application Support/TypeType`，改动会导致历史打字数据与配置丢失
+- 钥匙串键名同样保持不变
 
 ### macOS 应用图标
 
@@ -49,7 +102,23 @@
 
 ### 构建
 
-macOS 打包沿用上游 `.github/workflows/build-release.yml` 的 `build-macos` 流程（PySide6 + Nuitka `--mode=app`），额外附加 `--macos-app-icon=resources/images/AppIcon.icns`。本地产物在 `build-src/deployment/main.app`（已 gitignore）。
+macOS 打包沿用上游 `.github/workflows/build-release.yml` 的 `build-macos` 流程（PySide6 + Nuitka `--mode=app`），额外附加：
+
+- `--macos-app-icon=resources/images/AppIcon.icns`
+- `--macos-app-name="TypeType跟打器"`
+- `--include-data-dir=resources/difficulty=resources/difficulty`
+
+打包后需修正 `CFBundleIdentifier`（Nuitka 会将其设为中文名，macOS 要求反域名 ASCII 格式）并重签名：
+
+```bash
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.mulf1087.typetypeex" \
+  build-src/deployment/main.app/Contents/Info.plist
+codesign --force --sign - build-src/deployment/main.app
+```
+
+本地产物在 `build-src/deployment/main.app`（已 gitignore）。
+
+> **排查提示**：打包后资源找不到时，用 `TYPETYPE_LOG_LEVEL=info` 启动可看到资源加载日志。Nuitka 编译后 `__file__` 只是模块相对名，`Path(__file__).resolve()` 会基于当前工作目录解析，双击启动时工作目录为 `/`——定位资源应使用 `sys.executable`。
 
 ---
 
