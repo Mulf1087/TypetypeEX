@@ -111,9 +111,15 @@ def _parse_version(value: str) -> tuple[tuple[int, int, int], list[str] | None]:
     容忍 ``v`` 前缀与多余数字段。返回
     ``((major, minor, patch), prerelease_identifiers | None)``；
     无法解析的段按 0 处理（比较趋同，不崩溃）。
+
+    同时识别 PEP 440 的本地版本段（``+`` 分隔，如 ``0.4.5+ex.2``）：
+    本地段按 prerelease 标识符参与比较，否则 ``0.4.5+ex.2`` 会被当作
+    正式版 ``0.4.5``，导致同 core 的 ``0.4.5-ex.3`` 被判为更旧而漏更新。
     """
     text = str(value).strip().lstrip("vV")
-    main, sep, pre = text.partition("-")
+    # PEP 440 本地段：先剥离，避免 `+` 落进 core 被当成数字后缀。
+    main_part, plus_sep, local = text.partition("+")
+    main, sep, pre = main_part.partition("-")
     if not sep:
         pre = ""
     nums: list[int] = []
@@ -125,6 +131,8 @@ def _parse_version(value: str) -> tuple[tuple[int, int, int], list[str] | None]:
     pre_ids: list[str] | None = None
     if pre:
         pre_ids = [ident for ident in pre.split(".") if ident]
+    elif plus_sep and local:
+        pre_ids = [ident for ident in local.split(".") if ident]
     return (nums[0], nums[1], nums[2]), pre_ids
 
 

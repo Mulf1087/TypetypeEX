@@ -725,7 +725,7 @@ class TestBridgeSpecialPlatform:
         wenlai_adapter.emit_loaded_text("晴发文正文", "晴发文标题")
         typing_adapter._typing_service.set_total_chars(5)
 
-        assert bridge.windowTitle == "TypeType 普(2.30) 0/5 晴发文标题"
+        assert bridge.windowTitle == "TypeType跟打器 普(2.30) 0/5 晴发文标题"
 
     def test_wenlai_segment_label_exposes_current_text_progress(self):
         typing_adapter, text_adapter, char_stats_adapter = self._create_mock_services()

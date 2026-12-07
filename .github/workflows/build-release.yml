@@ -161,6 +161,10 @@ jobs:
             --windows-console-mode=disable `
             --include-windows-runtime-dlls=yes `
             --assume-yes-for-downloads `
+            --windows-icon-from-ico=resources/images/AppIcon.ico `
+            --product-name="TypeType跟打器" `
+            --file-description="TypeType跟打器" `
+            --company-name="TypeTypeEX" `
             --include-data-dir=src/qml=src/qml `
             --include-data-dir=resources/texts=resources/texts `
             --include-data-dir=resources/difficulty=resources/difficulty `

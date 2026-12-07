@@ -57,6 +57,7 @@ def _mock_bundles(runtime_config):
     services = Services(
         char_stats=MagicMock(),
         typing=MagicMock(),
+        difficulty=MagicMock(),
     )
     return infra, repos, providers, gateways, use_cases, services
 

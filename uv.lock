@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 
 [[package]]
@@ -850,7 +850,7 @@ wheels = [
 
 [[package]]
 name = "typetype"
-version = "0.4.5"
+version = "0.4.5+ex.2"
 source = { virtual = "." }
 dependencies = [
     { name = "beautifulsoup4" },
