@@ -65,6 +65,8 @@ jobs:
             --product-name="TypeType跟打器" `
             --file-description="TypeType跟打器" `
             --company-name="TypeTypeEX" `
+            --file-version="0.4.5.2" `
+            --product-version="0.4.5.2" `
             --include-data-dir=src/qml=src/qml `
             --include-data-dir=resources/texts=resources/texts `
             --include-data-dir=resources/difficulty=resources/difficulty `
